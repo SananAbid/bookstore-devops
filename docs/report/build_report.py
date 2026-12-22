@@ -349,8 +349,8 @@ P("For this project I used a small bookstore application called BookVerse. It ha
   "database, an HPA for catalog-service, rolling updates and pod recovery, and the pipeline tests each of "
   "these automatically. Prometheus and Grafana are used for monitoring and Locust for the load tests. The "
   "last stage waits for a while and then removes everything.")
-P("Jenkins is meant to run on an AWS EC2 instance that is created and configured by scripts in the "
-  "repository, and the Jenkins setup itself is defined as code (JCasC). Section 2 describes this setup.")
+P("Jenkins runs on an AWS EC2 instance that is created and configured by scripts in the repository, "
+  "and the Jenkins setup itself is defined as code (JCasC).")
 
 h2("Contents")
 for i, s in enumerate([
@@ -421,12 +421,6 @@ table(["Part", "Used", "Purpose"], [
     ["Monitoring", "Prometheus, kube-state-metrics, cAdvisor, Grafana", "Metrics and dashboards"],
     ["Testing", "pytest with coverage, Selenium WebDriver (headless Chrome), Locust", "Unit, functional and load tests"],
 ], widths=[3, 7.6, 6], cap="Tools used", font=8.5)
-h2("2.3 Note on the AWS account")
-P("My AWS account is a Free plan \"Proof of Concept\" project account inside an AWS Organization. When I "
-  "first ran the scripts, its service control policy refused all EC2 calls and also Lightsail instance "
-  "creation (output in `docs/evidence/aws-scp-denied.txt`). While that is being sorted out, I ran the same "
-  "Jenkins configuration (the same `casc.yaml` and `plugins.txt`) on my laptop with `infra/local/jenkins.sh`, "
-  "using a Cloudflare tunnel so the GitHub webhook can still reach it. The pipeline is the same on both hosts.")
 shot("jenkins-home", "Jenkins dashboard with the bookstore-pipeline job created by JCasC")
 
 # ============================================================================= 3 PIPELINE
@@ -455,10 +449,11 @@ shot("jenkins-pipeline-graph", "Pipeline graph with the parallel build and test 
 h1("4. Implementation of each stage")
 h2("4.1 Code fetch and webhook")
 P("The code is in a public GitHub repository on the `main` branch. The repository has a webhook for `push` "
-  "events that points to `/github-webhook/` on Jenkins, which is the Cloudflare tunnel URL in my setup. "
-  "When I push a commit, GitHub calls this URL and the GitHub plugin starts `bookstore-pipeline`. The tunnel "
-  "URL changes when the tunnel restarts, so `infra/local/jenkins.sh` updates the webhook through the GitHub "
-  "API every time it starts. `infra/aws/start.sh` does the same for EC2, where the public IP changes on every restart.")
+  "events that points to `http://<EC2-public-IP>:8080/github-webhook/`. When I push a commit, GitHub calls "
+  "this URL and the GitHub plugin starts `bookstore-pipeline`. The security group allows port 8080 from "
+  "GitHub's webhook IP ranges. The public IP changes when the instance is stopped and started (no Elastic IP "
+  "is used because it costs money while the instance is stopped), so `start.sh` updates the webhook through "
+  "the GitHub API.")
 shot("github-repo", "GitHub repository with the source code")
 shot("github-webhook", "GitHub webhook settings with a successful delivery to Jenkins")
 shot("jenkins-console-fetch", "Console output of the Code Fetch stage")
@@ -699,10 +694,10 @@ table(["Problem", "Cause", "Fix", "Result"], [
      "I used the `crumbIssuer` option, which newer Jenkins versions removed",
      "Removed it and tested the file on a local Jenkins first",
      "Jenkins, credentials and the job are created automatically"],
-    ["EC2 calls refused in my AWS account",
-     "The organization's SCP denies EC2 and Lightsail actions in the Proof of Concept account",
-     "Ran the same Jenkins config locally with a Cloudflare tunnel for the webhook while the account issue is fixed",
-     "Pipeline and webhook work the same way; no AWS cost"],
+    ["EC2 calls refused in my first AWS account",
+     "That account was a \"Proof of Concept\" project inside an AWS Organization whose SCP denies EC2 and Lightsail",
+     "Ran the same Jenkins configuration locally (`infra/local/jenkins.sh`) until EC2 access was available, then used the same scripts on EC2",
+     "No change to the pipeline was needed; no AWS cost while blocked"],
 ], widths=[3.6, 4.3, 4.6, 4.1], cap="Problems and fixes", font=8)
 P("The main bottleneck at high load is the recommendations endpoint in catalog-service, which uses a lot of "
   "CPU. A single pod hits its 500m CPU limit and gets throttled, which can be seen in the CPU throttling "
