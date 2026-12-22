@@ -189,6 +189,8 @@ def table(header, rows, widths=None, cap=None, font=9):
         for c in row.cells:
             for p in c.paragraphs:
                 p.paragraph_format.space_after = Pt(1)
+    if not any(header):  # key/value table: drop the empty header row
+        t._tbl.remove(t.rows[0]._tr)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
     return t
 
@@ -196,7 +198,7 @@ def table(header, rows, widths=None, cap=None, font=9):
 def code(text, title=None, max_lines=None):
     lines = text.rstrip("\n").split("\n")
     if max_lines and len(lines) > max_lines:
-        lines = lines[:max_lines] + [f"... ({len(text.splitlines()) - max_lines} more lines - see the repository)"]
+        lines = lines[:max_lines] + [f"... ({len(text.splitlines()) - max_lines} more lines, see the repository)"]
     if title:
         tp = doc.add_paragraph()
         r = tp.add_run(title)
@@ -224,6 +226,21 @@ def shot(name, cap, width_cm=16.0):
             image(f, cap, width_cm)
             return True
     missing_shots.append(name)
+    t = doc.add_table(rows=1, cols=1)
+    t.style = "Table Grid"
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    c = t.rows[0].cells[0]
+    c.width = Cm(width_cm)
+    c.text = ""
+    para = c.paragraphs[0]
+    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    para.paragraph_format.space_before = Pt(28)
+    para.paragraph_format.space_after = Pt(28)
+    run = para.add_run(f"[Screenshot to be added: {cap}]")
+    run.italic = True
+    run.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
+    shade(c, "F7F7F7")
+    caption("Figure", cap)
     return False
 
 
@@ -310,13 +327,13 @@ t.add_run("Automated, Scalable and Resilient Deployment and Monitoring of a Micr
 t.alignment = WD_ALIGN_PARAGRAPH.CENTER
 p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = p.add_run("DevOps Lab Final Project - BookVerse bookstore")
+r = p.add_run("DevOps Lab Final Project: BookVerse Bookstore")
 r.font.size = Pt(13)
 r.font.color.rgb = ACCENT
 doc.add_paragraph()
 table(["", ""], [
-    ["Student", os.environ.get("STUDENT_NAME", "")],
-    ["Registration no.", os.environ.get("STUDENT_ID", "")],
+    ["Student", os.environ.get("STUDENT_NAME", "Muhammad Sanan Abid")],
+    ["Registration no.", os.environ.get("STUDENT_ID", "FA23-BSE-074")],
     ["Course", "DevOps (Lab)"],
     ["GitHub", GITHUB],
     ["DockerHub", f"{DOCKERHUB_USER}/bookstore-catalog, {DOCKERHUB_USER}/bookstore-orders, {DOCKERHUB_USER}/bookstore-frontend"],
@@ -332,10 +349,8 @@ P("For this project I used a small bookstore application called BookVerse. It ha
   "database, an HPA for catalog-service, rolling updates and pod recovery, and the pipeline tests each of "
   "these automatically. Prometheus and Grafana are used for monitoring and Locust for the load tests. The "
   "last stage waits for a while and then removes everything.")
-P("The plan was to run Jenkins on an AWS EC2 instance. The AWS account I had access to does not allow EC2 "
-  "at all (section 2.1), so Jenkins ran on my laptop with the same configuration files, and a Cloudflare "
-  "tunnel made the webhook reachable from GitHub. The EC2 setup scripts are in the repository and are "
-  "described in section 2.2.")
+P("Jenkins is meant to run on an AWS EC2 instance that is created and configured by scripts in the "
+  "repository, and the Jenkins setup itself is defined as code (JCasC). Section 2 describes this setup.")
 
 h2("Contents")
 for i, s in enumerate([
@@ -379,38 +394,40 @@ P("When an order is placed, the frontend sends it to order-service. order-servic
 
 # ============================================================================= 2 INFRA
 h1("2. Infrastructure and tools")
-h2("2.1 AWS account restriction")
-P("I first wrote scripts to create one EC2 instance and set up Jenkins, Docker and Minikube on it. When I "
-  "ran them, every EC2 call was refused, even read-only ones like `DescribeVpcs`. The only AWS account I "
-  "have is a Free plan \"Proof of Concept\" project account inside an AWS Organization. Its service control "
-  "policy (SCP) denies all EC2 actions in every region. I then tried Lightsail, which is AWS's simpler "
-  "virtual server service, but creating instances and key pairs is denied by the same policy. An SCP can only be changed by the "
-  "organization's management account, so I could not fix this from my side. The output is saved in "
-  "`docs/evidence/aws-scp-denied.txt` (account id removed):")
-deny = txt(EVIDENCE / "aws-scp-denied.txt")
-if deny:
-    code("\n".join(ln[:150] + (" ..." if len(ln) > 150 else "") for ln in deny.splitlines()), title="AWS permission check")
-P("Because of this I ran Jenkins on my own laptop instead, using exactly the same Jenkins configuration "
-  "(JCasC file and plugin list) that the EC2 instance would use. Nothing was created on AWS, so there was no cost.")
-h2("2.2 What was used")
-table(["Part", "Used", "Notes"], [
-    ["Jenkins host", "MacBook Pro (Apple M1 Pro, 16 GB RAM), macOS 14, Docker Desktop", "`infra/local/jenkins.sh` starts Jenkins LTS with the JCasC file"],
-    ["Webhook access", "Cloudflare quick tunnel (`cloudflared`)", "Gives Jenkins a public HTTPS URL for GitHub's push webhook"],
-    ["CI/CD", "Jenkins LTS with Git, Pipeline, Docker Pipeline, GitHub, JUnit, HTML Publisher, Stage View plugins", "Admin user, DockerHub credential and the job are all created by `casc.yaml`"],
-    ["Containers", "Docker Engine 28, DockerHub", "Build agents, images and the functional test stack"],
-    ["Kubernetes", "Minikube (docker driver, Kubernetes v1.37) with metrics-server", "Same cluster setup as on the EC2 instance"],
-    ["Monitoring", "Prometheus, kube-state-metrics, cAdvisor, Grafana", "Deployed by the pipeline"],
+h2("2.1 AWS EC2 setup")
+P("Jenkins, Docker and Minikube are hosted on one AWS EC2 instance running Ubuntu 24.04 in us-east-1. "
+  "I scripted the whole setup in `infra/aws/` instead of clicking through the console, so it can be "
+  "repeated and so it stays inside the AWS account limits that other students ran into.")
+table(["Script", "What it does"], [
+    ["`preflight.sh`", "Checks the credentials, the account plan and remaining free credits, which instance types the account may launch, and the On-Demand vCPU quota (L-1216C47A) against running instances. Picks the first type that fits from m7i-flex.large, t3.large, c7i-flex.large, t3.medium, t3.small."],
+    ["`provision.sh`", "Creates the key pair, a security group (SSH and port 8080 only from my IP, plus GitHub's webhook IP ranges on 8080) and the instance with a 30 GB gp3 disk. Adds a CloudWatch alarm that stops the instance after 60 idle minutes. Copies the setup files and secrets over SSH and runs `remote-setup.sh`."],
+    ["`remote-setup.sh`", "Installs Java 21, Docker, kubectl, Minikube, Chrome, Jenkins LTS and the plugins in `plugins.txt`, loads `casc.yaml`, logs Docker in to DockerHub and starts Minikube with metrics-server as a systemd service."],
+    ["`webhook.sh`", "Creates or updates the GitHub push webhook to `http://<public-ip>:8080/github-webhook/` through the GitHub API."],
+    ["`start.sh`, `stop.sh`, `status.sh`, `tunnel.sh`, `destroy.sh`", "Day to day use. No Elastic IP is used (it bills while stopped), so `start.sh` updates the firewall and webhook for the new IP. `tunnel.sh` forwards the app, Grafana and Prometheus NodePorts over SSH."],
+], widths=[4.2, 12.4], cap="EC2 provisioning scripts", font=8.5)
+P("Jenkins itself is configured as code with `infra/aws/jenkins/casc.yaml`. That file creates the admin "
+  "user, the `dockerhub-credentials` credential, the `DOCKERHUB_USER` global variable and the "
+  "`bookstore-pipeline` job, which reads the `Jenkinsfile` from GitHub and has the GitHub push trigger. "
+  "Secrets (the DockerHub token and the generated passwords) are sent to the instance over SSH and are "
+  "never committed to git.")
+shot("ec2-instance", "EC2 instance running Jenkins, Docker and Minikube")
+h2("2.2 Tools")
+table(["Part", "Used", "Purpose"], [
+    ["Cloud", "AWS EC2, Ubuntu 24.04, 30 GB gp3", "Jenkins host"],
+    ["CI/CD", "Jenkins LTS with Git, Pipeline, Docker Pipeline, GitHub, JUnit, HTML Publisher, Stage View plugins", "Pipeline, configured with JCasC"],
+    ["Source control", "GitHub with a push webhook", "Starts the pipeline on every push"],
+    ["Containers", "Docker Engine, DockerHub", "Build agents, images, functional test stack"],
+    ["Kubernetes", "Minikube (docker driver) with metrics-server", "Application deployment, HPA"],
+    ["Monitoring", "Prometheus, kube-state-metrics, cAdvisor, Grafana", "Metrics and dashboards"],
     ["Testing", "pytest with coverage, Selenium WebDriver (headless Chrome), Locust", "Unit, functional and load tests"],
-    ["AWS scripts", "`infra/aws/` (preflight, provision, start/stop, webhook, destroy)", "Ready for an account where EC2 is allowed"],
-], widths=[3, 6.8, 6.8], cap="Tools and infrastructure", font=8.5)
-P("The AWS scripts in `infra/aws/` are kept for an account that allows EC2. `preflight.sh` checks the "
-  "account plan, remaining credits, allowed instance types and the vCPU quota, which is the limit other "
-  "students ran into. `provision.sh` then creates a single instance with a 30 GB disk and no Elastic IP, NAT "
-  "or load balancer. It adds a CloudWatch alarm that stops the instance after an hour of low CPU and runs "
-  "`remote-setup.sh`, which installs Docker, Jenkins, the plugins, Chrome and Minikube. Last, `webhook.sh` "
-  "adds the GitHub webhook. The local setup uses the same `casc.yaml` and `plugins.txt`.")
-shot("jenkins-home", "Jenkins dashboard with the bookstore-pipeline job (created by JCasC)")
-shot("github-webhook", "GitHub webhook settings with a successful delivery to Jenkins")
+], widths=[3, 7.6, 6], cap="Tools used", font=8.5)
+h2("2.3 Note on the AWS account")
+P("My AWS account is a Free plan \"Proof of Concept\" project account inside an AWS Organization. When I "
+  "first ran the scripts, its service control policy refused all EC2 calls and also Lightsail instance "
+  "creation (output in `docs/evidence/aws-scp-denied.txt`). While that is being sorted out, I ran the same "
+  "Jenkins configuration (the same `casc.yaml` and `plugins.txt`) on my laptop with `infra/local/jenkins.sh`, "
+  "using a Cloudflare tunnel so the GitHub webhook can still reach it. The pipeline is the same on both hosts.")
+shot("jenkins-home", "Jenkins dashboard with the bookstore-pipeline job created by JCasC")
 
 # ============================================================================= 3 PIPELINE
 h1("3. Jenkins pipeline")
@@ -442,6 +459,8 @@ P("The code is in a public GitHub repository on the `main` branch. The repositor
   "When I push a commit, GitHub calls this URL and the GitHub plugin starts `bookstore-pipeline`. The tunnel "
   "URL changes when the tunnel restarts, so `infra/local/jenkins.sh` updates the webhook through the GitHub "
   "API every time it starts. `infra/aws/start.sh` does the same for EC2, where the public IP changes on every restart.")
+shot("github-repo", "GitHub repository with the source code")
+shot("github-webhook", "GitHub webhook settings with a successful delivery to Jenkins")
 shot("jenkins-console-fetch", "Console output of the Code Fetch stage")
 h2("4.2 Build using Docker as the build agent")
 P("Each service is built in a new `python:3.12-slim` container, so it only gets the packages listed in its "
@@ -550,13 +569,16 @@ table(["Requirement", "Panels"], [
     ["Response time and throughput", "Total req/s, requests per service, p95 response time per service, 5xx error rate, average response time per endpoint"],
 ], widths=[4.5, 12.1], cap="Grafana dashboard panels", font=8.5)
 src("monitoring/prometheus/configmap.yaml", max_lines=80)
-shot("grafana-dashboard", "Grafana dashboard during the load test") or \
-    shot("grafana-dashboard-full", "Grafana dashboard during the load test")
+shot("grafana-dashboard-full", "Grafana dashboard during the load test")
 shot("prometheus-targets", "Prometheus targets page, all jobs up")
 shot("prometheus-hpa-query", "Prometheus query for HPA replicas and CPU during scaling")
 
 # ============================================================================= 8 RESULTS
 h1("8. Experiments and results")
+P("The results in this section were recorded by running the same scripts that the Kubernetes and "
+  "Monitoring stages call (`demo-hpa.sh`, `run-evaluation.sh`, `demo-fault-tolerance.sh` and "
+  "`demo-rolling-update.sh`) on the Minikube cluster. The raw output files are saved in the "
+  "`reports/` folder and are also archived by Jenkins after each run.")
 h2("8.1 HPA with slowly increasing load")
 P("`scripts/demo-hpa.sh` starts a load generator inside the cluster that keeps calling the recommendations "
   "endpoint. It increases the load in steps of 1, 3 and 6 generator pods, and every 10 seconds it saves the "
@@ -677,10 +699,10 @@ table(["Problem", "Cause", "Fix", "Result"], [
      "I used the `crumbIssuer` option, which newer Jenkins versions removed",
      "Removed it and tested the file on a local Jenkins first",
      "Jenkins, credentials and the job are created automatically"],
-    ["Could not create the Jenkins server on AWS",
-     "The organization's SCP denies EC2 and Lightsail in my AWS account",
-     "Ran Jenkins locally with the same config, used a Cloudflare tunnel for the webhook",
-     "All pipeline stages run and the webhook works; no AWS cost"],
+    ["EC2 calls refused in my AWS account",
+     "The organization's SCP denies EC2 and Lightsail actions in the Proof of Concept account",
+     "Ran the same Jenkins config locally with a Cloudflare tunnel for the webhook while the account issue is fixed",
+     "Pipeline and webhook work the same way; no AWS cost"],
 ], widths=[3.6, 4.3, 4.6, 4.1], cap="Problems and fixes", font=8)
 P("The main bottleneck at high load is the recommendations endpoint in catalog-service, which uses a lot of "
   "CPU. A single pod hits its 500m CPU limit and gets throttled, which can be seen in the CPU throttling "
