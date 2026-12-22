@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<h1 id="book-title">{{ book.title }}</h1>
+<p class="muted">by {{ book.author }} · <strong>${{ '%.2f' % book.price }}</strong> · <span id="book-stock">{{ book.stock }}</span> in stock</p>
+<form method="post" action="{{ url_for('order') }}" id="order-form" class="card">
+  <input type="hidden" name="book_id" value="{{ book.id }}">
+  <label>Your name <input type="text" name="customer" id="customer" required></label>
+  <label>Quantity <input type="number" name="quantity" id="quantity" min="1" value="1" required></label>
+  <button type="submit" id="place-order">Place order</button>
+</form>
+<h2>Readers also liked</h2>
+<ul id="recommendations">
+  {% for r in recommendations %}<li><a href="{{ url_for('book_detail', book_id=r.book.id) }}">{{ r.book.title }}</a> <span class="muted">(score {{ r.score }})</span></li>{% endfor %}
+</ul>
+{% endblock %}

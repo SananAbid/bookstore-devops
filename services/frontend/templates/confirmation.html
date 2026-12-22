@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Order confirmed{% endblock %}
+{% block content %}
+<div class="card success" id="order-confirmation">
+  <h1>Order confirmed ✅</h1>
+  <p>Order <strong id="order-id">#{{ order.id }}</strong> for <span id="order-customer">{{ order.customer }}</span></p>
+  <p><span id="order-quantity">{{ order.quantity }}</span> × <span id="order-book">{{ order.book_title }}</span> — total <strong id="order-total">${{ '%.2f' % order.total_price }}</strong></p>
+  <p>Status: <span id="order-status">{{ order.status }}</span></p>
+  <a class="btn" href="{{ url_for('orders') }}" id="view-orders">View all orders</a>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+# Used by the Jenkins "Functional Testing" stage (and for local development).
+# Images are the ones built in the "Docker Image Creation" stage:
+#   IMAGE_PREFIX=<dockerhub-user>/bookstore  IMAGE_TAG=<build tag>
+name: ${COMPOSE_PROJECT_NAME:-bookstore}
+
+x-db-env: &db-env
+  DATABASE_URL: postgresql+psycopg2://bookstore:bookstore@postgres:5432/bookstore
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bookstore
+      POSTGRES_USER: bookstore
+      POSTGRES_PASSWORD: bookstore
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookstore -d bookstore"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    labels: [app=bookstore]
+
+  catalog-service:
+    image: ${IMAGE_PREFIX:-bookstore}-catalog:${IMAGE_TAG:-latest}
+    build: ./services/catalog-service
+    environment:
+      <<: *db-env
+      APP_VERSION: ${IMAGE_TAG:-latest}
+      RECO_ITERATIONS: "2000"
+    depends_on:
+      postgres: { condition: service_healthy }
+    labels: [app=bookstore]
+
+  order-service:
+    image: ${IMAGE_PREFIX:-bookstore}-orders:${IMAGE_TAG:-latest}
+    build: ./services/order-service
+    environment:
+      <<: *db-env
+      APP_VERSION: ${IMAGE_TAG:-latest}
+      CATALOG_URL: http://catalog-service:5001
+    depends_on:
+      postgres: { condition: service_healthy }
+      catalog-service: { condition: service_healthy }
+    labels: [app=bookstore]
+
+  frontend:
+    image: ${IMAGE_PREFIX:-bookstore}-frontend:${IMAGE_TAG:-latest}
+    build: ./services/frontend
+    environment:
+      APP_VERSION: ${IMAGE_TAG:-latest}
+      CATALOG_URL: http://catalog-service:5001
+      ORDER_URL: http://order-service:5002
+    depends_on:
+      catalog-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+    ports:
+      - "${FRONTEND_PORT:-8000}:5000"
+    labels: [app=bookstore]
+
+  # Selenium Grid (standalone Chromium) - only started for functional tests.
+  selenium:
+    image: selenium/standalone-chromium:latest
+    shm_size: 2gb
+    profiles: [test]
+    environment:
+      SE_NODE_MAX_SESSIONS: "2"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4444/status | grep -q '\"ready\": true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    labels: [app=bookstore]

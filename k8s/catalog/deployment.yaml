@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-service
+  namespace: bookstore
+  annotations:
+    kubernetes.io/change-cause: "deploy image tag ${IMAGE_TAG}"
+  labels:
+    app: catalog-service
+    app.kubernetes.io/part-of: bookstore
+spec:
+  # replicas intentionally omitted: the HorizontalPodAutoscaler owns the replica count
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1           # start one new pod at a time
+      maxUnavailable: 0     # never drop below the desired capacity during an update
+  selector:
+    matchLabels:
+      app: catalog-service
+  template:
+    metadata:
+      labels:
+        app: catalog-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5001"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: catalog-service
+          image: ${DOCKERHUB_USER}/bookstore-catalog:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5001
+          env:
+            - name: APP_VERSION
+              value: "${IMAGE_TAG}"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: DATABASE_URL }
+            - name: RECO_ITERATIONS
+              valueFrom:
+                configMapKeyRef: { name: bookstore-config, key: RECO_ITERATIONS }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          lifecycle:
+            preStop:
+              # keep serving while kube-proxy removes this pod from the Service endpoints;
+              # without it ~1% of requests failed (connection refused) during rolling updates
+              exec:
+                command: ["sleep", "5"]
+          readinessProbe:
+            httpGet: { path: /ready, port: 5001 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 5001 }
+            initialDelaySeconds: 15
+            periodSeconds: 10

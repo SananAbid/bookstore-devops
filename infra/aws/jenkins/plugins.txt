@@ -1,0 +1,14 @@
+# Installed by jenkins-plugin-manager during remote-setup.sh
+configuration-as-code
+job-dsl
+git
+github
+workflow-aggregator
+docker-workflow
+junit
+htmlpublisher
+credentials-binding
+timestamper
+pipeline-stage-view
+pipeline-graph-view
+ws-cleanup

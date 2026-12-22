@@ -1,0 +1,22 @@
+# Service discovery: every microservice is reached through its Kubernetes Service DNS name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bookstore-config
+  namespace: bookstore
+data:
+  CATALOG_URL: http://catalog-service:5001
+  ORDER_URL: http://order-service:5002
+  RECO_ITERATIONS: "4000"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-credentials
+  namespace: bookstore
+type: Opaque
+stringData:
+  POSTGRES_DB: bookstore
+  POSTGRES_USER: bookstore
+  POSTGRES_PASSWORD: bookstore-k8s-pass
+  DATABASE_URL: postgresql+psycopg2://bookstore:bookstore-k8s-pass@postgres:5432/bookstore

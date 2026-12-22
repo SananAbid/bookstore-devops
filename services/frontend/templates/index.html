@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Catalog{% endblock %}
+{% block content %}
+<h1>Book catalog</h1>
+{% if error %}<div class="flash flash-error" id="catalog-error">{{ error }}</div>{% endif %}
+<table class="grid" id="book-table">
+  <thead><tr><th>Title</th><th>Author</th><th>Price</th><th>In stock</th><th></th></tr></thead>
+  <tbody>
+  {% for book in books %}
+    <tr class="book-row" data-book-id="{{ book.id }}">
+      <td class="book-title">{{ book.title }}</td>
+      <td>{{ book.author }}</td>
+      <td>${{ '%.2f' % book.price }}</td>
+      <td class="book-stock">{{ book.stock }}</td>
+      <td><a class="btn" id="view-{{ book.id }}" href="{{ url_for('book_detail', book_id=book.id) }}">View &amp; order</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

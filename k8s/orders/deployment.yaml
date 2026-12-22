@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: bookstore
+  annotations:
+    kubernetes.io/change-cause: "deploy image tag ${IMAGE_TAG}"
+  labels:
+    app: order-service
+    app.kubernetes.io/part-of: bookstore
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5002"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: order-service
+          image: ${DOCKERHUB_USER}/bookstore-orders:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5002
+          env:
+            - name: APP_VERSION
+              value: "${IMAGE_TAG}"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: postgres-credentials, key: DATABASE_URL }
+            - name: CATALOG_URL
+              valueFrom:
+                configMapKeyRef: { name: bookstore-config, key: CATALOG_URL }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          lifecycle:
+            preStop:
+              # keep serving while kube-proxy removes this pod from the Service endpoints;
+              # without it ~1% of requests failed (connection refused) during rolling updates
+              exec:
+                command: ["sleep", "5"]
+          readinessProbe:
+            httpGet: { path: /ready, port: 5002 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 5002 }
+            initialDelaySeconds: 15
+            periodSeconds: 10

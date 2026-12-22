@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Add book{% endblock %}
+{% block content %}
+<h1>Add a book to the catalog</h1>
+{% set f = form or {} %}
+<form method="post" id="new-book-form" class="card">
+  <label>Title <input type="text" name="title" id="title" value="{{ f.title }}"></label>
+  <label>Author <input type="text" name="author" id="author" value="{{ f.author }}"></label>
+  <label>Price <input type="text" name="price" id="price" value="{{ f.price }}"></label>
+  <label>Stock <input type="number" name="stock" id="stock" value="{{ f.stock or 1 }}"></label>
+  <button type="submit" id="save-book">Save</button>
+</form>
+{% endblock %}

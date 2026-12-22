@@ -1,0 +1,19 @@
+[Unit]
+Description=Jenkins controller (BookVerse CI/CD)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=jenkins
+Group=jenkins
+EnvironmentFile=/etc/jenkins/secrets.env
+Environment=JENKINS_HOME=/var/lib/jenkins
+Environment=CASC_JENKINS_CONFIG=/var/lib/jenkins/casc.yaml
+# no setup wizard (JCasC configures everything); allow JS/CSS in published HTML reports
+Environment="JAVA_OPTS=-Xmx1g -Djava.awt.headless=true -Djenkins.install.runSetupWizard=false -Dhudson.model.DirectoryBrowserSupport.CSP="
+ExecStart=/usr/bin/java $JAVA_OPTS -jar /opt/jenkins/jenkins.war --httpPort=8080
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

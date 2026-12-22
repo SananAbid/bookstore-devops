@@ -1,0 +1,67 @@
+# Jenkins Configuration-as-Code: the whole controller is configured from this file.
+# ${VARS} come from /etc/jenkins/secrets.env (root-only, written by remote-setup.sh).
+jenkins:
+  systemMessage: "BookVerse CI/CD - configured as code (infra/aws/jenkins/casc.yaml)"
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: Administrator
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: true
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: DOCKERHUB_USER
+            value: "${DOCKERHUB_USER}"
+          - key: GRAFANA_ADMIN_PASSWORD
+            value: "${GRAFANA_ADMIN_PASSWORD}"
+          - key: MINIKUBE_MEMORY
+            value: "${MINIKUBE_MEMORY}"
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
+  timestamper:
+    allPipelines: true
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub-credentials
+              description: DockerHub access token (push images)
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+
+jobs:
+  - script: |
+      pipelineJob('bookstore-pipeline') {
+        description('BookVerse microservices: build, test, containerise, deploy to Minikube, monitor')
+        properties {
+          githubProjectUrl('${GITHUB_REPO_URL}')
+          pipelineTriggers { triggers { githubPush() } }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${GITHUB_REPO_URL}.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

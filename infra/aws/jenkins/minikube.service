@@ -1,0 +1,16 @@
+[Unit]
+Description=Minikube cluster for the Jenkins user
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=jenkins
+Environment=HOME=/var/lib/jenkins
+ExecStart=/usr/local/bin/minikube start --driver=docker
+ExecStop=/usr/local/bin/minikube stop
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

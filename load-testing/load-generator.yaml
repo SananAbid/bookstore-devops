@@ -1,0 +1,30 @@
+# In-cluster load generator for the HPA demo: each replica sends ~4 req/s to the
+# CPU-intensive recommendations endpoint of catalog-service (~0.1 CPU core of work),
+# so scaling the generator 1 -> 3 -> 6 raises the load gradually.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: bookstore
+  labels:
+    app: load-generator
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      terminationGracePeriodSeconds: 0   # sh as PID 1 ignores SIGTERM; stop load instantly
+      containers:
+        - name: load
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - while true; do wget -q -O /dev/null http://catalog-service:5001/api/books/$((RANDOM % 6 + 1))/recommendations; sleep 0.2; done
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+            limits:   { cpu: 200m, memory: 32Mi }

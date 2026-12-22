@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Service status{% endblock %}
+{% block content %}
+<h1>Service status</h1>
+<table class="grid" id="status-table">
+  <thead><tr><th>Service</th><th>Status</th><th>Version</th></tr></thead>
+  <tbody>
+    <tr><td>frontend</td><td class="ok" id="status-frontend">ok</td><td>{{ app_version }}</td></tr>
+    {% for name, s in services.items() %}
+    <tr><td>{{ name }}</td><td class="{{ 'ok' if s.status == 'ok' else 'bad' }}" id="status-{{ name }}">{{ s.status }}</td><td>{{ s.version or '-' }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

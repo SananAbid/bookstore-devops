@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<h1>Order history</h1>
+{% if error %}<div class="flash flash-error" id="orders-error">{{ error }}</div>{% endif %}
+{% if not orders and not error %}<p id="no-orders" class="muted">No orders yet.</p>{% endif %}
+<table class="grid" id="orders-table">
+  <thead><tr><th>#</th><th>Customer</th><th>Book</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+    <tr class="order-row" data-order-id="{{ o.id }}">
+      <td>{{ o.id }}</td><td class="order-customer">{{ o.customer }}</td><td>{{ o.book_title }}</td>
+      <td>{{ o.quantity }}</td><td>${{ '%.2f' % o.total_price }}</td><td>{{ o.status }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
