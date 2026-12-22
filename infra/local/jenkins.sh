@@ -47,6 +47,9 @@ start)
     export DOCKERHUB_USER DOCKERHUB_TOKEN="$(tr -d '\n' < "$TOKEN_FILE")"
     export GITHUB_REPO_URL="https://github.com/$REPO" JENKINS_URL="$URL/" MINIKUBE_MEMORY=${MINIKUBE_MEMORY:-4096}
     export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    # withDockerRegistry uses a temporary DOCKER_CONFIG without Docker Desktop's "desktop-linux"
+    # context, so point the CLI at the socket directly
+    [ -S "$HOME/.docker/run/docker.sock" ] && export DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
     nohup java -Xmx1g -Djava.awt.headless=true -Djenkins.install.runSetupWizard=false \
       -Dhudson.model.DirectoryBrowserSupport.CSP= -jar "$BIN/jenkins.war" --httpPort=8080 \
       --enable-future-java > "$RUN/jenkins.log" 2>&1 &
