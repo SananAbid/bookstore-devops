@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="9" time="3.508" timestamp="2026-12-22T06:30:37.355825+00:00" hostname="ab4aeb97ecc2"><testcase classname="test_bookstore_ui" name="test_homepage_lists_catalog" time="1.439" /><testcase classname="test_bookstore_ui" name="test_navigation_links" time="0.314" /><testcase classname="test_bookstore_ui" name="test_book_detail_shows_recommendations" time="0.150" /><testcase classname="test_bookstore_ui" name="test_place_order_end_to_end" time="0.519" /><testcase classname="test_bookstore_ui" name="test_order_rejected_when_stock_insufficient" time="0.262" /><testcase classname="test_bookstore_ui" name="test_add_new_book" time="0.362" /><testcase classname="test_bookstore_ui" name="test_add_book_validation_error" time="0.176" /><testcase classname="test_bookstore_ui" name="test_service_status_page" time="0.074" /><testcase classname="test_zz_demo_failure" name="test_demo_failure_captures_screenshot" time="0.112"><failure message="AssertionError: assert '#x1F4DA BookVerse' == 'This title does not exist'&#10;  &#10;  - This title does not exist&#10;  + #x1F4DA BookVerse">driver = &lt;selenium.webdriver.remote.webdriver.WebDriver (session="f4a5f4d1b8a6960f155bebc328e140a9")&gt;
+base_url = 'http://frontend:5000'
+
+    def test_demo_failure_captures_screenshot(driver, base_url):
+        driver.get(base_url + "/")
+&gt;       assert driver.find_element(By.ID, "brand").text == "This title does not exist"
+E       AssertionError: assert '#x1F4DA BookVerse' == 'This title does not exist'
+E         
+E         - This title does not exist
+E         + #x1F4DA BookVerse
+
+test_zz_demo_failure.py:7: AssertionError</failure></testcase></testsuite></testsuites>
