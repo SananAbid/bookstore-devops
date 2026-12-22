@@ -12,3 +12,5 @@ tests/functional/reports/
 infra/aws/.state/
 *.pem
 .env
+# draft screenshots not used in the report
+docs/screenshots/draft/
