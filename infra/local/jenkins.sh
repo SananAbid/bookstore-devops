@@ -16,7 +16,7 @@ mkdir -p "$HOME_DIR/plugins" "$BIN" "$RUN"; chmod 700 "$BASE"
 TOKEN_FILE=${DOCKERHUB_TOKEN_FILE:-$HOME/.dockerhub_token}
 REPO=$(git -C "$REPO_ROOT" remote get-url origin | sed -E 's#(git@github.com:|https://github.com/)##; s#\.git$##')
 
-tunnel_url() { grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUN/tunnel.log" 2>/dev/null | head -1; }
+tunnel_url() { grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$RUN/tunnel.log" 2>/dev/null | grep -v '//api\.' | head -1; }
 
 case "${1:-start}" in
 start)
@@ -30,9 +30,13 @@ start)
   java -jar "$BIN/plugin-manager.jar" --war "$BIN/jenkins.war" --plugin-download-directory "$HOME_DIR/plugins" \
        --plugin-file "$REPO_ROOT/infra/aws/jenkins/plugins.txt" >/dev/null
   echo "--- tunnel"
-  pkill -f "cloudflared tunnel --url http://localhost:8080" 2>/dev/null || true
-  nohup cloudflared tunnel --no-autoupdate --url http://localhost:8080 > "$RUN/tunnel.log" 2>&1 &
-  for _ in $(seq 1 30); do [ -n "$(tunnel_url)" ] && break; sleep 2; done
+  pkill -f "cloudflared tunnel .*--url http://localhost:8080" 2>/dev/null || true
+  for attempt in 1 2 3 4 5; do   # quick-tunnel creation sometimes times out on slow links
+    nohup cloudflared tunnel --no-autoupdate --url http://localhost:8080 > "$RUN/tunnel.log" 2>&1 &
+    for _ in $(seq 1 30); do [ -n "$(tunnel_url)" ] && break; sleep 2; done
+    [ -n "$(tunnel_url)" ] && break
+    echo "tunnel attempt $attempt failed, retrying"; pkill -f "cloudflared tunnel .*--url http://localhost:8080" 2>/dev/null || true
+  done
   URL=$(tunnel_url); [ -n "$URL" ] || { echo "tunnel did not start"; exit 1; }
   cp "$REPO_ROOT/infra/aws/jenkins/casc.yaml" "$HOME_DIR/casc.yaml"
   echo "--- jenkins ($URL)"
@@ -65,7 +69,7 @@ start)
   ;;
 stop)
   [ -f "$RUN/jenkins.pid" ] && kill "$(cat "$RUN/jenkins.pid")" 2>/dev/null || true
-  pkill -f "cloudflared tunnel --url http://localhost:8080" 2>/dev/null || true
+  pkill -f "cloudflared tunnel .*--url http://localhost:8080" 2>/dev/null || true
   echo stopped
   ;;
 url) tunnel_url ;;
