@@ -13,17 +13,20 @@ cd "$(dirname "$0")/.."
 source scripts/lib.sh
 OUT="$REPORT_DIR/load"; mkdir -p "$OUT"
 NORMAL_USERS=${NORMAL_USERS:-10}; HIGH_USERS=${HIGH_USERS:-60}; PHASE_TIME=${PHASE_TIME:-120}
-URL=${TARGET_URL:-$(app_url)}
+# Locust runs as a container on Minikube's Docker network and targets the frontend
+# NodePort directly - identical on the EC2 host and on macOS (no port-forward bottleneck).
+URL=${TARGET_URL:-http://$(node_ip):30080}
 echo "Target: $URL"
+LOCUST_IMAGE=locustio/locust:2.32.4
+for i in 1 2 3 4 5; do docker image inspect "$LOCUST_IMAGE" >/dev/null 2>&1 && break; docker pull -q "$LOCUST_IMAGE" || sleep $((i * 5)); done
+docker image inspect "$LOCUST_IMAGE" >/dev/null || { echo "cannot pull $LOCUST_IMAGE"; exit 1; }
 
 run_locust() {  # $1 phase  $2 users  $3 seconds
-  local common=(--headless -u "$2" -r "$(( $2 / 10 + 1 ))" -t "${3}s" --host "$URL" --only-summary)
-  if command -v locust >/dev/null; then
-    locust -f load-testing/locustfile.py "${common[@]}" --csv "$OUT/$1" --html "$OUT/$1.html" 2>&1 | tail -15
-  else
-    docker run --rm --network host -u "$(id -u):$(id -g)" -v "$PWD/load-testing:/mnt" -v "$PWD/$OUT:/out" locustio/locust:2.32.4 \
-      -f /mnt/locustfile.py "${common[@]}" --csv "/out/$1" --html "/out/$1.html" 2>&1 | tail -15
-  fi
+  # Locust exits 1 when any request failed; failures are results, not script errors.
+  docker run --rm --network minikube -u "$(id -u):$(id -g)" \
+    -v "$PWD/load-testing:/mnt" -v "$PWD/$OUT:/out" "$LOCUST_IMAGE" \
+    -f /mnt/locustfile.py --headless -u "$2" -r "$(( $2 / 10 + 1 ))" -t "${3}s" --host "$URL" \
+    --csv "/out/$1" --html "/out/$1.html" --only-summary 2>&1 | tail -12 || true
 }
 
 sampler() {  # $1 phase  (runs in background)
@@ -53,7 +56,7 @@ wait_replicas() {  # $1 = target ready replicas
 }
 
 echo "time,phase,cpu_utilisation_pct,ready_replicas" > "$OUT/replicas.csv"
-trap 'hpa_patch 2 5' EXIT
+trap 'kill ${SP:-} 2>/dev/null; hpa_patch 2 5' EXIT
 
 hpa_patch 1 1; wait_replicas 1
 phase 1-normal "$NORMAL_USERS" "$PHASE_TIME"

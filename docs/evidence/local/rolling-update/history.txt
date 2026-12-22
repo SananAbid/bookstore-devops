@@ -1,0 +1,18 @@
+deployment.apps/catalog-service 
+REVISION  CHANGE-CAUSE
+1         deploy image tag v1
+2         rolling update to local/bookstore-catalog:v2
+3         rolling update to local/bookstore-catalog:v3
+
+deployment.apps/order-service 
+REVISION  CHANGE-CAUSE
+1         deploy image tag v1
+2         rolling update to local/bookstore-orders:v2
+3         rolling update to local/bookstore-orders:v3
+
+deployment.apps/frontend 
+REVISION  CHANGE-CAUSE
+1         deploy image tag v1
+2         rolling update to local/bookstore-frontend:v2
+3         rolling update to local/bookstore-frontend:v3
+

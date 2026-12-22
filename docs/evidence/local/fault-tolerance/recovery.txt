@@ -1,0 +1,4 @@
+frontend back to full strength after 6s
+catalog-service ready again after 6s
+order-service container restarted by kubelet in 17s (restartCount=2)
+Availability: 170/170 requests succeeded (100.00%)

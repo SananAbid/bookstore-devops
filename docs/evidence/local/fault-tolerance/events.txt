@@ -1,0 +1,25 @@
+74s         Normal    Created                        pod/catalog-service-b79f5c956-k728f           Container created
+74s         Normal    Started                        pod/catalog-service-b79f5c956-k728f           Container started
+36s         Normal    Created                        pod/availability-probe                        Container created
+36s         Normal    Pulled                         pod/availability-probe                        Container image "curlimages/curl:8.11.1" already present on machine and can be accessed by the pod
+36s         Normal    Scheduled                      pod/availability-probe                        Successfully assigned bookstore/availability-probe to minikube
+36s         Normal    Started                        pod/availability-probe                        Container started
+32s         Normal    Scheduled                      pod/frontend-78dc5cfc85-t77g4                 Successfully assigned bookstore/frontend-78dc5cfc85-t77g4 to minikube
+32s         Normal    SuccessfulCreate               replicaset/frontend-78dc5cfc85                Created pod: frontend-78dc5cfc85-t77g4
+32s         Normal    Killing                        pod/frontend-78dc5cfc85-25crh                 Stopping container frontend
+31s         Normal    Pulled                         pod/frontend-78dc5cfc85-t77g4                 Container image "local/bookstore-frontend:v3" already present on machine and can be accessed by the pod
+31s         Normal    Created                        pod/frontend-78dc5cfc85-t77g4                 Container created
+31s         Normal    Started                        pod/frontend-78dc5cfc85-t77g4                 Container started
+30s         Warning   FailedPreStopHook              pod/frontend-78dc5cfc85-25crh                 PreStopHook failed
+26s         Normal    Pulled                         pod/catalog-service-b79f5c956-m6ncg           Container image "local/bookstore-catalog:v3" already present on machine and can be accessed by the pod
+26s         Normal    Scheduled                      pod/catalog-service-b79f5c956-m6ncg           Successfully assigned bookstore/catalog-service-b79f5c956-m6ncg to minikube
+26s         Normal    Created                        pod/catalog-service-b79f5c956-m6ncg           Container created
+26s         Normal    Started                        pod/catalog-service-b79f5c956-m6ncg           Container started
+26s         Normal    SuccessfulCreate               replicaset/catalog-service-b79f5c956          Created pod: catalog-service-b79f5c956-m6ncg
+26s         Normal    Killing                        pod/catalog-service-b79f5c956-7zp7r           Stopping container catalog-service
+24s         Warning   FailedPreStopHook              pod/catalog-service-b79f5c956-7zp7r           PreStopHook failed
+14s         Warning   FailedGetResourceMetric        horizontalpodautoscaler/catalog-service-hpa   failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+10s         Warning   BackOff                        pod/order-service-5c4d5574b4-t8lvd            Back-off restarting failed container order-service in pod order-service-5c4d5574b4-t8lvd_bookstore(43aa468c-efcd-4e5f-82f6-67c538ff413a)
+9s          Normal    Pulled                         pod/order-service-5c4d5574b4-t8lvd            Container image "local/bookstore-orders:v3" already present on machine and can be accessed by the pod
+9s          Normal    Created                        pod/order-service-5c4d5574b4-t8lvd            Container created
+9s          Normal    Started                        pod/order-service-5c4d5574b4-t8lvd            Container started

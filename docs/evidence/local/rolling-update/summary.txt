@@ -1,0 +1,3 @@
+Availability: 170/170 requests succeeded (100.00%)
+Non-200 responses: 0
+Version now served: {"service":"frontend","status":"ok","version":"v3"}

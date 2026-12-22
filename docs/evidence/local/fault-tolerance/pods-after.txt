@@ -1,0 +1,9 @@
+NAME                              READY   STATUS    RESTARTS      AGE     IP            NODE       NOMINATED NODE   READINESS GATES
+postgres-89c95ff6b-hvf7h          1/1     Running   0             15m     10.244.0.26   minikube   <none>           <none>
+order-service-5c4d5574b4-t8lvd    1/1     Running   2 (20s ago)   2m31s   10.244.0.46   minikube   <none>           <none>
+order-service-5c4d5574b4-w589c    1/1     Running   0             2m25s   10.244.0.47   minikube   <none>           <none>
+frontend-78dc5cfc85-k5hbt         1/1     Running   0             2m19s   10.244.0.48   minikube   <none>           <none>
+catalog-service-b79f5c956-k728f   1/1     Running   0             74s     10.244.0.53   minikube   <none>           <none>
+availability-probe                1/1     Running   0             36s     10.244.0.54   minikube   <none>           <none>
+frontend-78dc5cfc85-t77g4         1/1     Running   0             32s     10.244.0.55   minikube   <none>           <none>
+catalog-service-b79f5c956-m6ncg   1/1     Running   0             26s     10.244.0.56   minikube   <none>           <none>
