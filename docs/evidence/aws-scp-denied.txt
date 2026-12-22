@@ -1,0 +1,18 @@
+# AWS permission check, 2026-12-22 15:19, account id redacted
+$ aws freetier get-account-plan-state
+FREE	ACTIVE
+
+$ aws ec2 describe-vpcs
+aws: [ERROR]: An error occurred (UnauthorizedOperation) when calling the DescribeVpcs operation: You are not authorized to perform this operation. User: arn:aws:sts::<account>:assumed-role/AccountFullAccessRole/<session> is not authorized to perform: ec2:DescribeVpcs with an explicit deny in a service control policy: arn:aws:organizations::<account>:policy/o-qlp4jpom7o/service_control_policy/p-hf9
+
+$ aws ec2 create-security-group --dry-run --group-name t --description t
+aws: [ERROR]: An error occurred (UnauthorizedOperation) when calling the CreateSecurityGroup operation: You are not authorized to perform this operation. User: arn:aws:sts::<account>:assumed-role/AccountFullAccessRole/<session> is not authorized to perform: ec2:CreateSecurityGroup on resource: arn:aws:ec2:us-east-1:<account>:security-group/* with an explicit deny in a service control policy: arn:a
+
+$ aws ec2 create-key-pair --dry-run --key-name t
+aws: [ERROR]: An error occurred (UnauthorizedOperation) when calling the CreateKeyPair operation: You are not authorized to perform this operation. User: arn:aws:sts::<account>:assumed-role/AccountFullAccessRole/<session> is not authorized to perform: ec2:CreateKeyPair on resource: arn:aws:ec2:us-east-1:<account>:key-pair/t with an explicit deny in a service control policy: arn:aws:organizations::
+
+$ aws lightsail create-key-pair --key-pair-name t
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the CreateKeyPair operation: User: arn:aws:sts::<account>:assumed-role/AccountFullAccessRole/<session> is not authorized to perform: lightsail:CreateKeyPair on resource: arn:aws:lightsail:us-east-1:<account>:KeyPair/* with an explicit deny in a service control policy: arn:aws:organizations::<account>:policy/o-qlp4jpom7o/service_c
+
+$ aws lightsail create-instances --instance-names t --availability-zone us-east-1a --blueprint-id ubuntu_24_04 --bundle-id large_3_0
+aws: [ERROR]: An error occurred (AccessDeniedException) when calling the CreateInstances operation: User: arn:aws:sts::<account>:assumed-role/AccountFullAccessRole/<session> is not authorized to perform: lightsail:CreateInstances on resource: arn:aws:lightsail:us-east-1:<account>:Instance/* with an explicit deny in a service control policy: arn:aws:organizations::<account>:policy/o-qlp4jpom7o/serv

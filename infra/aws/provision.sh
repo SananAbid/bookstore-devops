@@ -12,6 +12,10 @@ TOKEN_FILE=${DOCKERHUB_TOKEN_FILE:-$HOME/.dockerhub_token}
 [ -s "$TOKEN_FILE" ] || die "DockerHub token file $TOKEN_FILE missing (create an access token at hub.docker.com > Account settings > Personal access tokens)"
 REPO=$(github_repo); REPO_URL="https://github.com/$REPO"
 
+if [ "$HOST_KIND" = lightsail ]; then
+  "$AWS_DIR/lightsail.sh" create
+  source "$STATE/instance.env"
+else
 [ -n "${INSTANCE_TYPE:-}" ] || "$AWS_DIR/preflight.sh"
 source "$STATE/instance.env"
 
@@ -67,6 +71,7 @@ aws cloudwatch put-metric-alarm --alarm-name "$PROJECT-idle-stop" \
   --statistic Average --period 900 --evaluation-periods "$PERIODS" --threshold 12 \
   --comparison-operator LessThanThreshold --treat-missing-data notBreaching \
   --alarm-actions "arn:aws:automate:${AWS_REGION}:ec2:stop"
+fi  # ec2
 
 if [ -n "$BUDGET_EMAIL" ]; then
   say "Cost guard-rail: \$${BUDGET_USD}/month budget alerts to $BUDGET_EMAIL"

@@ -23,9 +23,18 @@ save_state() { # key value
   export "$1=$2"
 }
 
+# HOST_KIND=lightsail is used on accounts whose organisation policy blocks EC2 itself
+# (e.g. AWS "Proof of Concept" project accounts) - Lightsail runs the same Ubuntu VM.
+HOST_KIND=${HOST_KIND:-ec2}
+LS_NAME="${PROJECT}-jenkins"
+
 public_ip() {
-  aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \
-    --query 'Reservations[0].Instances[0].PublicIpAddress' --output text
+  if [ "$HOST_KIND" = lightsail ]; then
+    aws lightsail get-instance --instance-name "$LS_NAME" --query 'instance.publicIpAddress' --output text
+  else
+    aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \
+      --query 'Reservations[0].Instances[0].PublicIpAddress' --output text
+  fi
 }
 
 my_ip() { curl -s https://checkip.amazonaws.com | tr -d '\n'; }
